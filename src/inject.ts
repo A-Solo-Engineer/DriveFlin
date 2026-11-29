@@ -59,7 +59,7 @@ export const injectScript = `
           const url = prompt('Digite a URL da imagem:');
           if (!url) return;
           // Extract item id from url hash or data attribute
-          const match = window.location.hash.match(/id=([a-f0-9]+)/i) || window.location.hash.match(/\/([a-f0-9]{32})/i);
+          const match = window.location.hash.match(/id=([a-f0-9]+)/i) || window.location.hash.match(/\\/([a-f0-9]{32})/i);
           let itemId = match ? match[1] : null;
           if (!itemId) {
               const el = document.querySelector('.formDialogContent');

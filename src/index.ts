@@ -1,11 +1,14 @@
+// Resolved relative to this file so it also works when a build tool extends tsconfig from a temp dir.
+/// <reference types="node" />
 import { Hono } from "hono";
+import { platformEnv, executionCtx } from "./platform.js";
 import { cors } from "hono/cors";
 import { Cipher } from "@fyears/rclone-crypt";
-import { GoogleDrive } from "./gdrive";
-import { runSync } from "./sync";
-import { cleanMediaTitle, cleanEpisodeTitle, searchTmdb, getTmdbDetails, getTvSeasonEpisodes, searchTmdbRemote, getTmdbImages } from "./tmdb";
-import { createDatabaseBackup, listDatabaseBackups, restoreDatabaseBackup } from "./backup";
-import { withPersistedVars } from "./config";
+import { GoogleDrive } from "./gdrive.js";
+import { runSync } from "./sync.js";
+import { cleanMediaTitle, cleanEpisodeTitle, searchTmdb, getTmdbDetails, getTvSeasonEpisodes, searchTmdbRemote, getTmdbImages } from "./tmdb.js";
+import { createDatabaseBackup, listDatabaseBackups, restoreDatabaseBackup } from "./backup.js";
+import { withPersistedVars } from "./config.js";
 import {
   extractAuth,
   extractBasic,
@@ -23,7 +26,7 @@ import {
   recordFailure,
   clearFailures,
   type SessionUser,
-} from "./auth";
+} from "./auth.js";
 
 type Bindings = {
   RCLONE_PASS: string;
@@ -159,8 +162,8 @@ async function resolveItem(db: D1Database, idOrUuid: string | null | undefined):
   return null;
 }
 
-import { injectScript } from "./inject";
-import { oauthHtml } from "./oauth_page";
+import { injectScript } from "./inject.js";
+import { oauthHtml } from "./oauth_page.js";
 
 let schemaReady = false;
 async function ensureSchema(db: D1Database, env?: any) {
@@ -361,7 +364,8 @@ function isSameOriginRequest(c: any): boolean {
 }
 
 function clientIp(c: any): string {
-  return c.req.header("CF-Connecting-IP") || c.req.header("X-Forwarded-For")?.split(",")[0]?.trim() || "unknown";
+  // O Vercel sobrescreve estes cabeçalhos com o IP real; CF-Connecting-IP seria forjável aqui.
+  return c.req.header("X-Real-IP") || c.req.header("X-Forwarded-For")?.split(",")[0]?.trim() || "unknown";
 }
 
 /** Usuário da sessão atual (sempre presente nas rotas autenticadas). */
@@ -690,35 +694,11 @@ app.get("/system/info", getSystemInfo);
 app.get("/System/Endpoint", (c) => c.json({ IsLocal: false, IsInNetwork: false }));
 app.get("/system/endpoint", (c) => c.json({ IsLocal: false, IsInNetwork: false }));
 
-// WebSocket support for Jellyfin live session updates
-app.get("/socket", (c) => {
-  const upgradeHeader = c.req.header("Upgrade") || c.req.header("upgrade");
-  if (upgradeHeader === "websocket") {
-    const pair = new (globalThis as any).WebSocketPair();
-    const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
-    (server as any).accept();
-    server.addEventListener("message", (event: any) => {
-      try {
-        const data = typeof event.data === "string" ? JSON.parse(event.data) : {};
-        if (data.MessageType === "KeepAlive") {
-          server.send(JSON.stringify({ MessageType: "KeepAlive" }));
-        }
-      } catch (e) {}
-    });
-    return new Response(null, { status: 101, webSocket: client } as any);
-  }
-  return c.text("WebSocket upgrade expected", 426);
-});
-app.get("/socket/*", (c) => {
-  const upgradeHeader = c.req.header("Upgrade") || c.req.header("upgrade");
-  if (upgradeHeader === "websocket") {
-    const pair = new (globalThis as any).WebSocketPair();
-    const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
-    (server as any).accept();
-    return new Response(null, { status: 101, webSocket: client } as any);
-  }
-  return c.text("WebSocket upgrade expected", 426);
-});
+// Funções do Vercel não mantêm WebSockets abertos. Os clientes Jellyfin seguem
+// funcionando sem o socket (só perdem as notificações de sessão em tempo real).
+const socketUnavailable = (c: any) => c.text("WebSockets are not supported on this server", 501);
+app.get("/socket", socketUnavailable);
+app.get("/socket/*", socketUnavailable);
 
 // Web UI Requirements & Administration
 const defaultBrandingConfig = {
@@ -5206,17 +5186,27 @@ async function rewriteMePath(request: Request, env: Bindings): Promise<Request> 
   }
 }
 
+// Vercel Cron (vercel.json) chama esta rota no lugar do antigo Cron Trigger do Worker.
+async function handleCronSync(request: Request, env: Bindings): Promise<Response> {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  try {
+    await ensureSchema(env.DB, env);
+    await runSync(env);
+    return Response.json({ ok: true });
+  } catch (e: any) {
+    console.error("Scheduled sync error:", e);
+    return Response.json({ ok: false, error: String(e?.message || e) }, { status: 500 });
+  }
+}
+
 export default {
-  async fetch(request: Request, rawEnv: Bindings, ctx: any) {
-    // Variáveis vazias depois de um redeploy são completadas com o que foi salvo no KV.
-    const env = await withPersistedVars(rawEnv, ctx);
-    return app.fetch(await rewriteMePath(request, env), env, ctx);
-  },
-  async scheduled(event: any, rawEnv: Bindings, ctx: any) {
-    try {
-      ctx.waitUntil(withPersistedVars(rawEnv, ctx).then((env) => runSync(env)));
-    } catch (e) {
-      console.error("Scheduled sync error:", e);
-    }
+  async fetch(request: Request) {
+    // Variáveis vazias são completadas com o que foi salvo na tabela KvStore.
+    const env = await withPersistedVars(platformEnv<Bindings>(), executionCtx);
+    if (new URL(request.url).pathname === "/api/cron/sync") return handleCronSync(request, env);
+    return app.fetch(await rewriteMePath(request, env), env, executionCtx as any);
   },
 };
