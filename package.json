@@ -1,24 +1,27 @@
 {
   "name": "driveflin",
   "version": "1.0.0",
-  "description": "Serverless Jellyfin Media Server running on Cloudflare Workers and Google Drive",
+  "description": "Serverless Jellyfin Media Server running on Vercel, Neon Postgres and Google Drive",
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy --keep-vars"
+    "dev": "tsx watch --env-file-if-exists=.env.development.local dev/server.ts",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "jellyfin",
     "serverless",
-    "cloudflare-workers",
+    "vercel",
+    "neon",
     "google-drive"
   ],
   "author": "samucamg",
   "license": "MIT",
   "dependencies": {
     "@fyears/rclone-crypt": "^0.0.7",
+    "@vercel/functions": "^3.1.0",
     "hono": "^4.13.7",
+    "pg": "^8.16.0",
     "tweetnacl": "^1.0.3"
   },
   "overrides": {
@@ -30,8 +33,10 @@
     }
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260908.1",
-    "typescript": "^7.0.2",
-    "wrangler": "^4.130.0"
+    "@hono/node-server": "^2.1.11",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "^7.0.2"
   }
 }
