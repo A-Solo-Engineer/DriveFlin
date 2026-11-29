@@ -3,11 +3,11 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { Cipher } from "@fyears/rclone-crypt";
-import { GoogleDrive } from "./gdrive";
-import { runSync } from "./sync";
-import { cleanMediaTitle, cleanEpisodeTitle, searchTmdb, getTmdbDetails, getTvSeasonEpisodes, searchTmdbRemote, getTmdbImages } from "./tmdb";
-import { createDatabaseBackup, listDatabaseBackups, restoreDatabaseBackup } from "./backup";
-import { withPersistedVars } from "./config";
+import { GoogleDrive } from "./gdrive.js";
+import { runSync } from "./sync.js";
+import { cleanMediaTitle, cleanEpisodeTitle, searchTmdb, getTmdbDetails, getTvSeasonEpisodes, searchTmdbRemote, getTmdbImages } from "./tmdb.js";
+import { createDatabaseBackup, listDatabaseBackups, restoreDatabaseBackup } from "./backup.js";
+import { withPersistedVars } from "./config.js";
 import {
   extractAuth,
   extractBasic,
@@ -25,7 +25,7 @@ import {
   recordFailure,
   clearFailures,
   type SessionUser,
-} from "./auth";
+} from "./auth.js";
 
 type Bindings = {
   RCLONE_PASS: string;
@@ -161,8 +161,8 @@ async function resolveItem(db: D1Database, idOrUuid: string | null | undefined):
   return null;
 }
 
-import { injectScript } from "./inject";
-import { oauthHtml } from "./oauth_page";
+import { injectScript } from "./inject.js";
+import { oauthHtml } from "./oauth_page.js";
 
 let schemaReady = false;
 async function ensureSchema(db: D1Database, env?: any) {

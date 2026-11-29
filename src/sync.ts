@@ -1,6 +1,6 @@
-import { GoogleDrive } from './gdrive';
+import { GoogleDrive } from './gdrive.js';
 import { Cipher } from '@fyears/rclone-crypt';
-import { toValidUuid } from './index';
+import { toValidUuid } from './index.js';
 
 // Sync a single series folder directly into the DB (no self-fetch needed)
 async function syncSeriesFolder(env: any, gdrive: any, rc: any, libraryId: string, seriesId: string, seriesFolderId: string, seenIds: string[]) {
@@ -197,7 +197,7 @@ export async function runSync(env: any) {
   // Background TMDB Metadata Enrichment
   try {
     console.log("Running background TMDB metadata enrichment...");
-    const { searchTmdb, getTmdbDetails } = await import('./tmdb');
+    const { searchTmdb, getTmdbDetails } = await import('./tmdb.js');
     
     const missingMetadata = await env.DB.prepare("SELECT * FROM Items WHERE TmdbId IS NULL AND (Type = 'Movie' OR Type = 'Series') LIMIT 50").all();
     

@@ -1,5 +1,5 @@
-import { GoogleDrive } from "./gdrive";
-import { invalidateSessionCache } from "./auth";
+import { GoogleDrive } from "./gdrive.js";
+import { invalidateSessionCache } from "./auth.js";
 
 export async function getBackupFolderId(gdrive: GoogleDrive): Promise<string> {
   const rootContents: any = await gdrive.listFolder("root");
