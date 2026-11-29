@@ -1,3 +1,5 @@
+// Resolved relative to this file so it also works when a build tool extends tsconfig from a temp dir.
+/// <reference types="@cloudflare/workers-types" />
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { Cipher } from "@fyears/rclone-crypt";
