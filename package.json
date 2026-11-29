@@ -2,6 +2,7 @@
   "name": "driveflin",
   "version": "1.0.0",
   "description": "Serverless Jellyfin Media Server running on Cloudflare Workers and Google Drive",
+  "type": "module",
   "main": "src/index.ts",
   "scripts": {
     "dev": "wrangler dev",
