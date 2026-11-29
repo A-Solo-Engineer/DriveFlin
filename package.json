@@ -21,6 +21,14 @@
     "hono": "^4.13.7",
     "tweetnacl": "^1.0.3"
   },
+  "overrides": {
+    "base32768": "^2.0.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "base32768": "^2.0.2"
+    }
+  },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260908.1",
     "typescript": "^7.0.2",
