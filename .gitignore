@@ -60,3 +60,4 @@ website_vps/
 *.py
 scripts/
 sdk_*.kt
+.vercel
